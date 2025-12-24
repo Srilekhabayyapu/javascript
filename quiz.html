@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz App</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background:rgb(0, 238, 255);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+}
+h1{
+  margin-top: 10px;
+  font-size: 50px;
+  justify-content: center;
+  align-items: center;
+}
+
+.container {
+  background:#dd7e9e;
+  padding: 200px;
+  max-width: 500px;
+  width: 100%;
+  border-radius: 2px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+.cat{
+  font-size: 10px;
+}
+
+.hidden {
+  display: none;
+}
+
+#choices button {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 10px;
+  border: 5px solid #007bff;
+  background: #fff;
+  cursor: pointer;
+}
+
+#choices button:hover {
+  background: #007bff;
+  color: #fff;
+}
+</style>
+</head>
+<body>
+     <div class="container">
+    <h1>JavaScript Quiz App</h1>
+
+    <div id="category-select">
+      <label for="cat">Choose Category:</label>
+      <select id="cat">
+        <option value="All">All</option>
+      </select>
+      <button id="start">Start Quiz</button>
+    </div>
+
+    <div id="quiz" class="hidden">
+      <div id="timer">Time: <span id="time">15</span>s</div>
+      <div id="question"></div>
+      <div id="choices"></div>
+      <button id="next">Next</button>
+    </div>
+
+    <div id="result" class="hidden">
+      <h2>Your Score: <span id="score"></span></h2>
+      <button id="restart">Restart</button>
+    </div>
+  </div>
+
+<script>
+const catSelect = document.getElementById("cat");
+const startBtn = document.getElementById("start");
+const quizDiv = document.getElementById("quiz");
+const questionEl = document.getElementById("question");
+const choicesDiv = document.getElementById("choices");
+const nextBtn = document.getElementById("next");
+const timerEl = document.getElementById("time");
+const resultDiv = document.getElementById("result");
+const scoreEl = document.getElementById("score");
+const restartBtn = document.getElementById("restart");
+
+let questions = [];
+let filtered = [];
+let currentIndex = 0;
+let score = 0;
+let timer;
+let timeLeft = 15;
+
+// Fetch questions from JSON
+fetch("questions.json")
+  .then(res => res.json())
+  .then(data => {
+    questions = data;
+    populateCategories();
+  });
+
+// Populate category dropdown
+function populateCategories() {
+  const cats = ["All", ...new Set(questions.map(q => q.category))];
+  cats.forEach(cat => {
+    const opt = document.createElement("option");
+    opt.value = cat;
+    opt.textContent = cat;
+    catSelect.appendChild(opt);
+  });
+}
+
+// Start Quiz
+startBtn.onclick = () => {
+  const chosenCat = catSelect.value;
+  filtered = chosenCat === "All" ? questions : questions.filter(q => q.category === chosenCat);
+  currentIndex = 0;
+  score = 0;
+  quizDiv.classList.remove("hidden");
+  document.getElementById("category-select").classList.add("hidden");
+  showQuestion();
+  startTimer();
+};
+
+function startTimer() {
+  timeLeft = 15;
+  timerEl.textContent = timeLeft;
+  timer = setInterval(() => {
+    timeLeft--;
+    timerEl.textContent = timeLeft;
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      nextQuestion();
+    }
+  }, 1000);
+}
+
+function showQuestion() {
+  clearInterval(timer);
+  startTimer();
+  const q = filtered[currentIndex];
+  questionEl.textContent = q.question;
+  choicesDiv.innerHTML = "";
+  q.choices.forEach((choice, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = choice;
+    btn.onclick = () => selectAnswer(i);
+    choicesDiv.appendChild(btn);
+  });
+}
+
+function selectAnswer(i) {
+  clearInterval(timer);
+  const q = filtered[currentIndex];
+  if (i === q.answer) score++;
+  nextQuestion();
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex < filtered.length) {
+    showQuestion();
+  } else {
+    finishQuiz();
+  }
+}
+
+function finishQuiz() {
+  quizDiv.classList.add("hidden");
+  resultDiv.classList.remove("hidden");
+  scoreEl.textContent = `${score} / ${filtered.length}`;
+}
+
+restartBtn.onclick = () => {
+  resultDiv.classList.add("hidden");
+  document.getElementById("category-select").classList.remove("hidden");
+};
+
+  </script>
+</body>
+</html>
